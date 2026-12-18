@@ -1,0 +1,43 @@
+
+-- GeoPulse: SQL Cannibalization Analysis
+
+-- 1. Identify devices visiting multiple locations
+SELECT
+    DEVICE_ID,
+    COUNT(DISTINCT LOCATION_ID) AS TOTAL_LOCATIONS_VISITED
+FROM mobile_device_pings
+GROUP BY DEVICE_ID
+HAVING COUNT(DISTINCT LOCATION_ID) > 1
+ORDER BY TOTAL_LOCATIONS_VISITED DESC;
+
+
+-- 2. Calculate multi-location visitor percentage
+SELECT
+    COUNT(*) AS TOTAL_DEVICES,
+    SUM(CASE WHEN LOCATION_COUNT > 1 THEN 1 ELSE 0 END)
+        AS MULTI_LOCATION_DEVICES,
+    ROUND(
+        100.0 * SUM(
+            CASE WHEN LOCATION_COUNT > 1 THEN 1 ELSE 0 END
+        ) / COUNT(*), 2
+    ) AS MULTI_LOCATION_PERCENTAGE
+FROM (
+    SELECT
+        DEVICE_ID,
+        COUNT(DISTINCT LOCATION_ID) AS LOCATION_COUNT
+    FROM mobile_device_pings
+    GROUP BY DEVICE_ID
+);
+
+
+-- 3. Find location pairs with shared devices
+SELECT
+    a.LOCATION_ID AS LOCATION_1,
+    b.LOCATION_ID AS LOCATION_2,
+    COUNT(DISTINCT a.DEVICE_ID) AS SHARED_DEVICES
+FROM mobile_device_pings a
+JOIN mobile_device_pings b
+    ON a.DEVICE_ID = b.DEVICE_ID
+WHERE a.LOCATION_ID < b.LOCATION_ID
+GROUP BY a.LOCATION_ID, b.LOCATION_ID
+ORDER BY SHARED_DEVICES DESC;
